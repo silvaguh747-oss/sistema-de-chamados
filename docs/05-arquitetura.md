@@ -1,33 +1,31 @@
-# 5. Arquitetura e decisões técnicas
+# 5. Decisões de arquitetura
 
-## Camadas
+## Onde eu mudaria o prazo de um chamado
 
-```
-Requisição HTTP
-  └─ rotas/        recebe e valida (FastAPI + Pydantic), converte erros em códigos HTTP
-      └─ servicos  casos de uso: busca dados, aplica regras, grava histórico
-          ├─ regras    regras de negócio puras, sem banco, 100% testáveis
-          └─ modelos   tabelas (SQLAlchemy ORM)
-automacao.py       rotina agendada que reutiliza as mesmas regras e modelos
-```
+Se a equipe decidir que o prazo da prioridade alta passa de oito para seis horas, basta mudar a tabela `SLA_HORAS` em [regras.py](../app/regras.py) e ajustar o [teste de prazos](../tests/test_regras.py). Tanto a abertura quanto o escalonamento usam a mesma função, `calcular_prazo`. Os prazos já salvos no banco continuam valendo.
 
-Cada camada só conhece a de baixo. As regras de negócio não dependem de banco nem de HTTP, então podem ser testadas isoladamente e reaproveitadas pela rotina automática.
+Separei essas regras das rotas pra conseguir testar casos como “um chamado crítico atrasou de novo” sem precisar fazer uma requisição HTTP.
 
-## Decisões (ADR resumido)
+## O caminho de um pedido
 
-| # | Decisão | Motivo | Alternativa descartada |
-|---|---|---|---|
-| 1 | **FastAPI** | Validação por tipos, documentação OpenAPI automática, desempenho | Flask: exigiria mais bibliotecas para validação e documentação |
-| 2 | **SQLAlchemy 2** com SQLite por padrão | Zero configuração para rodar. Em produção, basta apontar `DATABASE_URL` para PostgreSQL | Escrever SQL à mão: menos portável |
-| 3 | **Regras como funções puras** | Testes rápidos e regras legíveis para quem não programa | Regras espalhadas nas rotas |
-| 4 | **Histórico como tabela própria** | Auditoria completa: quem mudou o quê e quando, inclusive a automação | Guardar só o status atual |
-| 5 | **Automação como módulo executável** | Pode rodar por cron, Agendador do Windows, Kubernetes CronJob ou pela API | Thread dentro da API: some se a API reiniciar e duplica com várias instâncias |
-| 6 | **Datas em UTC** | Evita erro de fuso e horário de verão | Hora local |
+1. A [rota](../app/rotas/chamados.py) recebe o pedido. O FastAPI e os [esquemas do Pydantic](../app/esquemas.py) validam os campos e montam os exemplos de `/docs`.
+2. Em [servicos.py](../app/servicos.py), a função `abrir_chamado` procura o solicitante, consulta as regras e grava a abertura no histórico.
+3. Os [modelos do SQLAlchemy](../app/modelos.py) ligam o chamado ao solicitante, ao atendente, aos comentários e ao histórico. Escolhi SQLite pra conseguir rodar o exemplo no PC sem instalar um servidor de banco.
+4. A [rotina de SLA](../app/automacao.py) usa os mesmos modelos. Posso rodar pelo terminal, pelo endpoint de automação ou pelo serviço separado do [Docker Compose](../docker-compose.yml).
 
-## Como evoluir
+## O que o indicador de prazo mede
 
-- Autenticação JWT e permissões por papel nas rotas.
-- Migrações de banco com Alembic.
-- Notificação por e-mail ou Teams quando um chamado for escalonado.
-- SLA em horário comercial (pausa à noite e nos fins de semana).
-- Interface web consumindo esta API.
+Um chamado que passou do prazo às 12h e foi escalonado às 12h15 recebe um novo prazo a partir das 12h15. Se a nova prioridade é crítica, ele vence às 16h15. O indicador de resolução no prazo usa o **prazo mais recente** e considera os registros com `resolvido_em` preenchido. Por isso, uma solução às 15h pode entrar como pontual mesmo depois de um atraso.
+
+O histórico mostra que houve escalonamento. Pra medir também o cumprimento do primeiro prazo, eu guardaria esse valor em outro campo, sem alterar o cálculo atual.
+
+As datas são gravadas em UTC, sem indicação de fuso no valor retornado. O cálculo usa horas corridas, inclusive em fins de semana.
+
+## Configuração local
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./chamados.db` | Endereço do banco usado pela API e pela automação. Para testar PostgreSQL, também é preciso instalar o driver correspondente. |
+| `HORAS_FECHAMENTO_AUTOMATICO` | `72` | Tempo que um pedido precisa permanecer resolvido antes do fechamento automático. |
+
+[Diagramas](04-modelagem.md) · [Voltar ao projeto](../README.md)

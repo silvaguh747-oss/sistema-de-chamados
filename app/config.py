@@ -1,4 +1,4 @@
-"""Configurações lidas de variáveis de ambiente (12-factor)."""
+"""Configurações da API e da rotina de SLA."""
 
 import os
 

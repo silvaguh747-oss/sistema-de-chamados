@@ -27,7 +27,7 @@ def _com_atraso(chamado: Chamado, esquema=ChamadoResumo):
 
 @router.post("", response_model=ChamadoDetalhe, status_code=status.HTTP_201_CREATED, summary="Abrir chamado")
 def abrir(dados: ChamadoEntrada, db: Session = Depends(get_db)):
-    """Abre um chamado. Sem prioridade informada, ela é definida pela regra RN01 e o prazo pela RN02."""
+    """Experimente trocar “Erro ao salvar a ordem de serviço” por “Sistema fora do ar” e compare os prazos sem informar a prioridade."""
     return _com_atraso(servicos.abrir_chamado(db, dados), ChamadoDetalhe)
 
 
@@ -57,7 +57,7 @@ def atribuir(chamado_id: int, dados: AtribuicaoEntrada, db: Session = Depends(ge
 
 @router.post("/{chamado_id}/status", response_model=ChamadoDetalhe, summary="Mudar status")
 def mudar_status(chamado_id: int, dados: StatusEntrada, db: Session = Depends(get_db)):
-    """Segue a máquina de estados da regra RN03 (ver docs/04-modelagem.md)."""
+    """Atribua o chamado a um atendente antes de marcar como resolvido. Uma transição inválida retorna HTTP 422."""
     return _com_atraso(servicos.mudar_status(db, chamado_id, dados.status, dados.autor_id, dados.observacao), ChamadoDetalhe)
 
 

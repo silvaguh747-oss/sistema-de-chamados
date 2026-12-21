@@ -10,11 +10,11 @@ router = APIRouter(tags=["Gestão e automação"])
 
 @router.get("/indicadores", response_model=Indicadores, summary="Indicadores do atendimento")
 def indicadores(db: Session = Depends(get_db)):
-    """Painel para o gestor: volume, atrasos, % resolvido no prazo e tempo médio de resolução."""
+    """O percentual considera os chamados com data de resolução e usa o prazo mais recente de cada um."""
     return servicos.indicadores(db)
 
 
 @router.post("/automacao/executar", response_model=ResultadoAutomacao, summary="Executar rotina de SLA")
 def executar_automacao(db: Session = Depends(get_db)):
-    """Escalona chamados atrasados (RN05) e fecha resolvidos sem retorno (RN07)."""
+    """Recalcula o prazo dos atrasados e fecha os chamados que continuam resolvidos após o período de espera. Altera o banco."""
     return automacao.executar(db)

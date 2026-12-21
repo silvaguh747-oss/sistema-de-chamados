@@ -1,7 +1,6 @@
 """Rotina automática de SLA.
 
-Pode ser chamada pela API (POST /automacao/executar) ou agendada no
-servidor (cron, Agendador de Tarefas, Kubernetes CronJob):
+O Docker Compose executa este módulo a cada 15 minutos. Para rodar uma vez no terminal:
 
     python -m app.automacao
 """
@@ -49,7 +48,7 @@ def escalonar_atrasados(db: Session, momento: datetime) -> list[int]:
 
 
 def fechar_resolvidos_antigos(db: Session, momento: datetime, horas: int = HORAS_FECHAMENTO_AUTOMATICO) -> list[int]:
-    """RN07: chamado resolvido sem retorno do solicitante é fechado após N horas."""
+    """RN07: fecha chamados que continuam resolvidos há mais de N horas."""
     limite = momento - timedelta(hours=horas)
     antigos = db.scalars(select(Chamado).where(Chamado.status == Status.RESOLVIDO, Chamado.resolvido_em < limite).order_by(Chamado.id))
     ids = []

@@ -9,6 +9,7 @@ erDiagram
     CHAMADO ||--o{ COMENTARIO : "tem"
     CHAMADO ||--o{ HISTORICO : "registra"
     USUARIO ||--o{ COMENTARIO : "escreve"
+    USUARIO |o--o{ HISTORICO : "assina"
 
     USUARIO {
         int id PK
@@ -50,7 +51,7 @@ erDiagram
     }
 ```
 
-Os campos `status`, `prioridade` e `prazo` têm índice, porque são os filtros mais usados na fila de atendimento.
+Criei índices em `status`, `prioridade` e `prazo` para as consultas da fila. Por exemplo, a rotina de escalonamento filtra por status e prazo na mesma consulta.
 
 ## Ciclo de vida do chamado
 
@@ -62,12 +63,12 @@ stateDiagram-v2
     aberto --> em_atendimento: atribuir atendente
     aberto --> cancelado
     em_atendimento --> aguardando_solicitante: precisa de informação
-    aguardando_solicitante --> em_atendimento: solicitante respondeu
+    aguardando_solicitante --> em_atendimento: retomar atendimento
     em_atendimento --> resolvido
     em_atendimento --> cancelado
     aguardando_solicitante --> cancelado
     resolvido --> em_atendimento: reabrir
-    resolvido --> fechado: solicitante confirma ou 72h sem retorno
+    resolvido --> fechado: fechamento manual ou rotina após 72h
     fechado --> [*]
     cancelado --> [*]
 ```
@@ -129,11 +130,11 @@ sequenceDiagram
     participant RG as Regras
     participant BD as Banco de dados
 
-    S->>API: POST /chamados {titulo, descricao, categoria}
+    S->>API: POST /chamados {titulo, descricao, categoria, solicitante_id}
     API->>API: valida dados (Pydantic)
     API->>SV: abrir_chamado(dados)
     SV->>BD: solicitante existe?
-    SV->>RG: classificar_prioridade(categoria, texto)
+    SV->>RG: classificar_prioridade(categoria, titulo, descricao)
     RG-->>SV: critica
     SV->>RG: calcular_prazo(critica, agora)
     RG-->>SV: agora + 4h
@@ -153,8 +154,8 @@ sequenceDiagram
     CRON->>AU: python -m app.automacao
     AU->>BD: chamados ativos com prazo < agora
     loop cada chamado atrasado
-        AU->>AU: eleva prioridade e recalcula prazo
-        AU->>BD: UPDATE chamado + INSERT histórico (autor = automação)
+        AU->>AU: soma um nível, ajusta prioridade e recalcula prazo
+        AU->>BD: UPDATE chamado + INSERT histórico (autor_id nulo)
     end
     AU->>BD: resolvidos há mais de 72h
     loop cada chamado resolvido antigo

@@ -15,8 +15,8 @@ class Saida(BaseModel):
 
 class UsuarioEntrada(BaseModel):
     nome: str = Field(min_length=2, max_length=120, examples=["Ana Souza"])
-    email: EmailStr = Field(examples=["ana@empresa.com"])
-    papel: Papel
+    email: EmailStr = Field(examples=["ana@example.com"])
+    papel: Papel = Field(examples=["solicitante"])
 
 
 class UsuarioSaida(Saida):
@@ -28,27 +28,27 @@ class UsuarioSaida(Saida):
 
 
 class ChamadoEntrada(BaseModel):
-    titulo: str = Field(min_length=5, max_length=150, examples=["Sistema de vendas fora do ar"])
-    descricao: str = Field(min_length=10, examples=["Desde as 9h ninguém consegue acessar o sistema de vendas."])
-    categoria: Categoria
-    solicitante_id: int
-    prioridade: Prioridade | None = Field(None, description="Se não for informada, é definida automaticamente (RN01)")
+    titulo: str = Field(min_length=5, max_length=150, examples=["Erro ao salvar a ordem de serviço"])
+    descricao: str = Field(min_length=10, examples=["Preencho os dados, clico em salvar e a tela volta em branco."])
+    categoria: Categoria = Field(examples=["software"])
+    solicitante_id: int = Field(examples=[1])
+    prioridade: Prioridade | None = Field(None, description="Se omitida, a API usa a categoria, o título e a descrição.", examples=[None])
 
 
 class AtribuicaoEntrada(BaseModel):
-    atendente_id: int
-    autor_id: int
+    atendente_id: int = Field(examples=[3])
+    autor_id: int = Field(examples=[5])
 
 
 class StatusEntrada(BaseModel):
-    status: Status
-    autor_id: int
-    observacao: str | None = Field(None, max_length=250)
+    status: Status = Field(examples=["resolvido"])
+    autor_id: int = Field(examples=[3])
+    observacao: str | None = Field(None, max_length=250, examples=["Corrigi a validação e testei o cadastro."])
 
 
 class ComentarioEntrada(BaseModel):
-    autor_id: int
-    texto: str = Field(min_length=1)
+    autor_id: int = Field(examples=[3])
+    texto: str = Field(min_length=1, examples=["A falha acontece quando o campo de setor fica vazio."])
 
 
 class ComentarioSaida(Saida):

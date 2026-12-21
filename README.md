@@ -1,182 +1,98 @@
-# Sistema de Chamados (Help Desk)
+# Sistema de chamados
 
-![ci](https://github.com/silvaguh747-oss/sistema-de-chamados/actions/workflows/ci.yml/badge.svg)
-![python](https://img.shields.io/badge/python-3.11%2B-3776AB)
-![fastapi](https://img.shields.io/badge/FastAPI-API%20REST-009688)
-![cobertura](https://img.shields.io/badge/cobertura-96%25-brightgreen)
+[![Testes da API](https://github.com/silvaguh747-oss/sistema-de-chamados/actions/workflows/ci.yml/badge.svg)](https://github.com/silvaguh747-oss/sistema-de-chamados/actions/workflows/ci.yml)
 
-API de help desk feita em FastAPI. Ela lê o texto do chamado para definir a prioridade, controla o prazo de atendimento (SLA) e sobe a prioridade do que atrasar.
+Se eu pego um chamado no meio do atendimento, quero saber quem já mexeu nele, o que foi feito e quanto tempo ainda tenho pra resolver. É o que dá pra consultar nos detalhes do chamado na API que montei em Python com FastAPI e SQLite.
 
-Quis fazer esse projeto do começo ao fim: primeiro a análise (requisitos, casos de uso e UML, na pasta `docs`), depois a API, os testes (38, com 96% de cobertura) e o Docker para subir tudo.
+A parte que mais me interessou foi automatizar a cobrança de prazo. Se um chamado já está na prioridade máxima e atrasa de novo, como eu descubro que é o segundo atraso? Separei a prioridade do número de vezes que o chamado passou do prazo. Dá pra ver a diferença nos dados de exemplo.
 
-## O problema
+## Rodando no PC
 
-Pedidos de suporte chegando por WhatsApp e corredor, sem registro, sem prioridade e sem prazo. O gestor não sabe quantos pedidos estão abertos nem o que está atrasado. [Leia a visão geral completa →](docs/01-visao-geral.md)
-
-## O que o sistema faz
-
-| Função | Como funciona |
-|---|---|
-| **Prioridade automática** | "Sistema fora do ar" vira **crítico**; "não consigo acessar" vira **alta**; dúvida simples vira **baixa** |
-| **SLA** | Prazo de 4h, 8h, 24h ou 72h conforme a prioridade |
-| **Escalonamento automático** | Chamado atrasado sobe de prioridade, ganha novo prazo e fica registrado no histórico |
-| **Ciclo de vida controlado** | Máquina de estados impede pular etapas, como fechar um chamado que nem foi atendido |
-| **Auditoria** | Todo evento fica no histórico: quem fez, o quê e quando, inclusive a automação |
-| **Indicadores** | Volume por status e prioridade, atrasados, % resolvido no prazo, tempo médio de resolução |
-| **Fechamento automático** | Chamado resolvido sem retorno do solicitante é fechado após 72h |
-
-## Documentação de análise
-
-| Documento | Conteúdo |
-|---|---|
-| [1. Visão geral](docs/01-visao-geral.md) | Problema, objetivo, partes interessadas, escopo |
-| [2. Requisitos](docs/02-requisitos.md) | 12 requisitos funcionais, 8 não funcionais e 7 regras de negócio, cada um ligado ao código |
-| [3. Casos de uso](docs/03-casos-de-uso.md) | Diagrama e especificação com fluxos principais e alternativos |
-| [4. Modelagem](docs/04-modelagem.md) | Diagrama ER, máquina de estados, diagrama de classes e diagramas de sequência |
-| [5. Arquitetura](docs/05-arquitetura.md) | Camadas, decisões técnicas e próximos passos |
-
-Ciclo de vida do chamado:
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> aberto
-    aberto --> em_atendimento
-    em_atendimento --> aguardando_solicitante
-    aguardando_solicitante --> em_atendimento
-    em_atendimento --> resolvido
-    resolvido --> em_atendimento: reabrir
-    resolvido --> fechado
-    aberto --> cancelado
-    em_atendimento --> cancelado
-    fechado --> [*]
-    cancelado --> [*]
-```
-
-## Como executar
-
-### Com Docker
+Na pasta do projeto, com Python 3.11 ou mais recente, crie o ambiente virtual.
 
 ```bash
-docker compose up --build
+python -m venv .venv
 ```
 
-Sobe a API em http://localhost:8000 e a rotina de SLA rodando a cada 15 minutos.
-
-### Sem Docker
+Ative com `.\.venv\Scripts\Activate.ps1` no PowerShell ou `source .venv/bin/activate` no Linux e no macOS. Depois rode os três comandos na mesma janela.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-python -m scripts.popular_dados                      # dados de demonstração
-uvicorn app.main:app --reload
+python -m pip install -e ".[dev]"
+python -m scripts.popular_dados
+python -m uvicorn app.main:app --reload
 ```
 
-Abra **http://localhost:8000/docs** para testar todos os endpoints pelo navegador (Swagger).
+Abra [localhost:8000/docs](http://localhost:8000/docs). Dá pra testar as rotas ali mesmo, em **Try it out** e **Execute**. O script só cadastra os exemplos se ainda não houver usuários no banco.
 
-## Exemplos de uso
+## Dois chamados que já passaram do prazo
 
-Abrir um chamado sem informar a prioridade:
+Com o banco recém-criado, abra `GET /chamados?atrasados=true`. Deixei dois casos vencidos de propósito.
 
-```bash
-curl -X POST localhost:8000/chamados -H "Content-Type: application/json" -d '{
-  "titulo": "Sistema de vendas fora do ar",
-  "descricao": "Desde as 9h ninguém consegue acessar o sistema de vendas.",
-  "categoria": "software",
-  "solicitante_id": 1
-}'
-```
-```json
-{"id": 7, "prioridade": "critica", "status": "aberto", "prazo": "2026-12-21T17:37:36", "atrasado": false, ...}
-```
+| Chamado | O que aconteceu | Prazo inicial | Depois de rodar a automação |
+|---|---|---|---|
+| #1 · ERP fora do ar | A equipe ficou sem emitir notas há 6 horas | 4 h | Continua crítico e passa para o nível 1 de escalonamento |
+| #3 · Wi-Fi lento | A conexão cai durante as reuniões há 10 horas | 8 h | Passa de alta para crítica e também chega ao nível 1 |
 
-Tentar pular uma etapa:
-
-```json
-{"erro": "não é possível ir de 'aberto' para 'fechado'. Permitidos: cancelado, em_atendimento"}
-```
-
-Rodar a automação de SLA:
-
-```bash
-curl -X POST localhost:8000/automacao/executar
-```
-```json
-{"escalonados": [1, 3], "fechados_automaticamente": []}
-```
-
-Indicadores para o gestor (`GET /indicadores`):
+Execute `POST /automacao/executar` uma vez. Com os dados iniciais, a resposta é esta.
 
 ```json
 {
-  "total": 7,
-  "por_status": {"aberto": 3, "em_atendimento": 1, "aguardando_solicitante": 1, "resolvido": 1, "fechado": 1},
-  "por_prioridade": {"critica": 3, "alta": 1, "media": 2, "baixa": 1},
-  "atrasados": 0,
-  "resolvidos_no_prazo_pct": 100.0,
-  "tempo_medio_resolucao_horas": 5.0
+  "escalonados": [1, 3],
+  "fechados_automaticamente": []
 }
 ```
 
-## Endpoints
+Agora abra `GET /chamados/3` e confira o último item de `historico`. O campo `autor_id` vem como `null` porque a mudança foi automática. Os dois chamados ganharam mais 4 horas. Se você rodar a rotina de novo logo em seguida, a lista de escalonados volta vazia.
 
-| Método | Rota | Descrição |
+Já o chamado #4, do teclado, está aguardando uma resposta de quem abriu o pedido. O prazo dele venceu, mas, enquanto estiver nesse status, ele fica fora da cobrança. Ao retomar o atendimento, vale o prazo que já estava gravado.
+
+## Abrindo um chamado sobre uma ordem de serviço
+
+Em `POST /chamados`, experimente este pedido sem preencher a prioridade.
+
+```json
+{
+  "titulo": "Erro ao salvar a ordem de serviço",
+  "descricao": "Preencho os dados, clico em salvar e a tela volta em branco.",
+  "categoria": "software",
+  "solicitante_id": 1
+}
+```
+
+A categoria `software` começa com prioridade média (24 h). A palavra “erro” no título eleva a prioridade para alta (8 h). Troque o título por “Sistema de ordens de serviço fora do ar” e envie outra vez. O novo chamado vai entrar como crítico (4 h). Se você informar a prioridade, ela prevalece.
+
+Pra acompanhar o primeiro pedido até a solução, use o `id` da resposta no lugar de `{id}`.
+
+| Ação | Rota | Corpo da requisição |
 |---|---|---|
-| `POST` | `/usuarios` | Cadastrar usuário |
-| `GET` | `/usuarios` | Listar usuários |
-| `POST` | `/chamados` | Abrir chamado |
-| `GET` | `/chamados` | Listar, com filtros `status`, `prioridade`, `atendente_id`, `atrasados` e paginação |
-| `GET` | `/chamados/{id}` | Detalhe com comentários e histórico |
-| `POST` | `/chamados/{id}/atribuir` | Atribuir a um atendente |
-| `POST` | `/chamados/{id}/status` | Mudar status |
-| `POST` | `/chamados/{id}/comentarios` | Comentar |
-| `GET` | `/indicadores` | Indicadores de atendimento |
-| `POST` | `/automacao/executar` | Executar rotina de SLA |
-| `GET` | `/saude` | Verificação de saúde |
+| Passar o chamado para o atendente | `POST /chamados/{id}/atribuir` | `{"atendente_id":3,"autor_id":5}` |
+| Registrar o diagnóstico | `POST /chamados/{id}/comentarios` | `{"autor_id":3,"texto":"A falha acontece quando o campo de setor fica vazio."}` |
+| Marcar como resolvido | `POST /chamados/{id}/status` | `{"autor_id":3,"status":"resolvido","observacao":"Corrigi a validação e testei o cadastro."}` |
 
-## Automação agendada
+A atribuição já coloca o pedido em atendimento. Se tentar passar direto de aberto para resolvido, a API devolve HTTP 422 e indica quais mudanças são permitidas. Em `GET /indicadores` dá pra conferir o volume da fila e o tempo médio de resolução.
 
-A rotina de SLA também roda fora da API:
+## Onde ficam as regras
 
-```bash
-python -m app.automacao
-```
+- [Prioridade e prazos](app/regras.py) — uso palavras-chave no título e na descrição. A regra também encontra “urgente” em “não é urgente”. É um limite dessa abordagem.
+- [Atendimento](app/servicos.py) — a atribuição, a mudança de status e o histórico ficam juntos.
+- [Automação](app/automacao.py) — a rotina recalcula os prazos vencidos e fecha os chamados que continuam resolvidos há mais de 72 horas. Comentar, por si só, não reabre o chamado.
 
-```
-2026-12-21 13:37:37 INFO    automacao: Escalonados: nenhum | Fechados automaticamente: nenhum
-```
+Organizei a análise em cinco partes. Dá pra começar pela [visão geral](docs/01-visao-geral.md), conferir os [requisitos](docs/02-requisitos.md) e os [casos de uso](docs/03-casos-de-uso.md) ou ir direto aos [diagramas](docs/04-modelagem.md) e às [decisões de arquitetura](docs/05-arquitetura.md).
 
-Dá para agendar no `cron` (`*/15 * * * *`) ou no Agendador de Tarefas do Windows. Com `docker compose` ela já sobe junto.
+## Automação e testes
 
-## Qualidade
+Com a API local, rode `python -m app.automacao` em outro terminal, na mesma pasta e com o ambiente ativado, para fazer uma verificação avulsa.
+
+Com Docker, `docker compose up --build` inicia a API e uma rotina que verifica a fila a cada 15 minutos. O banco fica em um volume separado do banco local. Para carregar os exemplos nesse volume, use `docker compose exec api python -m scripts.popular_dados`. Nesse modo, a rotina pode processar os atrasos antes do teste manual.
 
 ```bash
-pytest --cov          # 38 testes, 96% de cobertura
-ruff check . && ruff format --check .
+python -m pytest --cov
+ruff check .
+ruff format --check .
 ```
 
-Os testes cobrem as regras de negócio (classificação, prazos, transições válidas e inválidas), a API (fluxo completo, validações, erros, filtros, paginação e indicadores) e a automação (escalonamento, reescalonamento e fechamento automático). No GitHub Actions rodam lint, formatação, testes com cobertura mínima de 90% em Python 3.11 e 3.13, build da imagem Docker e um teste de fumaça do container.
+O [GitHub Actions](.github/workflows/ci.yml) roda os testes em Python 3.11 e 3.13, exige pelo menos 90% de cobertura e verifica se o contêiner responde em `/saude`.
 
-## Tecnologias
+Fiz este projeto para o meu portfólio, com auxílio de IA. É uma demonstração local sem login. Todos os usuários e chamados de exemplo são fictícios.
 
-Python 3.11+ · FastAPI · SQLAlchemy 2 · Pydantic 2 · SQLite/PostgreSQL · pytest · Ruff · Docker · GitHub Actions · Mermaid (UML)
-
-## Estrutura
-
-```
-app/
-  main.py        # aplicação FastAPI e tratamento de erros
-  rotas/         # endpoints HTTP
-  servicos.py    # casos de uso
-  regras.py      # regras de negócio (funções puras)
-  automacao.py   # rotina de SLA (agendável)
-  modelos.py     # tabelas do banco
-  esquemas.py    # validação de entrada e saída
-docs/            # análise: requisitos, casos de uso, UML, arquitetura
-tests/           # 38 testes automatizados
-scripts/         # dados de demonstração
-```
-
-## Sobre este projeto
-
-Fiz este projeto para o meu portfólio, com auxílio de IA. Os usuários e chamados de demonstração são inventados.
+[Gustavo Bortolotti](https://github.com/silvaguh747-oss)

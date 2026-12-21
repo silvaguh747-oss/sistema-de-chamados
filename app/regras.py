@@ -1,7 +1,4 @@
-"""Regras de negócio puras, sem banco de dados (ver docs/02-requisitos.md).
-
-Por serem funções puras, são fáceis de testar e de explicar para o cliente.
-"""
+"""Regras compartilhadas pela API e pela rotina de SLA. Os códigos RN seguem docs/02-requisitos.md."""
 
 from __future__ import annotations
 

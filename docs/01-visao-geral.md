@@ -1,30 +1,21 @@
 # 1. Visão geral
 
-## Problema
+## O que precisa passar de um turno pro outro
 
-Em uma empresa de porte médio, os pedidos de suporte de TI chegam por WhatsApp, e-mail e corredor. Não existe registro único, ninguém sabe quantos pedidos estão abertos, o que é urgente se mistura com o que pode esperar e o gestor não tem números para cobrar prazos ou justificar contratações.
+Imagine que o sistema de notas fiscais caiu às 8h. Alguém avisou no WhatsApp, outra pessoa já começou a verificar o problema e, quando o próximo atendente chega, o sistema ainda está fora do ar. Ele tem que achar a conversa certa antes de conseguir ajudar.
 
-## Objetivo
+Usei esse cenário pra definir o que guardar em cada chamado. Quem abriu o pedido consegue consultar o andamento pelo número. O atendente vê o responsável, o prazo e os comentários. Quem acompanha a equipe pode filtrar os atrasados e consultar o tempo médio de resolução.
 
-Centralizar os pedidos de suporte em um **sistema de chamados** que:
+## O que a API faz sozinha
 
-1. registre cada pedido com histórico completo (quem fez o quê e quando);
-2. **classifique a prioridade automaticamente** a partir do texto e da categoria;
-3. defina **prazos de atendimento (SLA)** e **escalone automaticamente** o que atrasar;
-4. dê ao gestor **indicadores** de desempenho do atendimento.
+Na abertura, a API usa a categoria e o texto para definir a prioridade se ninguém a informou. A partir dela, calcula o prazo em horas corridas. Uma rotina separada procura chamados vencidos e fecha os que continuam resolvidos depois do período de espera.
 
-## Partes interessadas
+O histórico permite distinguir uma mudança feita por alguém da equipe de uma mudança feita pela rotina. É por isso que o registro da automação tem `autor_id` nulo.
 
-| Parte interessada | Interesse |
-|---|---|
-| Solicitante (qualquer colaborador) | Abrir pedido rápido e saber em que pé está |
-| Atendente de suporte | Fila organizada por urgência, sem pedidos perdidos |
-| Gestor de TI | Indicadores de prazo, volume e gargalos |
+## Limites da demonstração
 
-## Escopo da versão 1.0
+A entrada dos pedidos é pela API. O WhatsApp e o e-mail fazem parte do cenário, sem integração com o sistema. Para testar no navegador, uso o Swagger em `/docs`.
 
-**Dentro:** cadastro de usuários, abertura, atribuição, comentários, ciclo de vida do chamado, classificação automática, SLA, escalonamento e fechamento automáticos, indicadores, API REST documentada.
+Os usuários têm papéis cadastrados, mas a API ainda recebe o ID do autor na requisição e não autentica quem está enviando o pedido. Uso apenas dados fictícios. Login e controle de acesso seriam os primeiros passos antes de colocar a API à disposição de uma equipe.
 
-**Fora (próximas versões):** autenticação com login e senha (JWT), interface web, notificações por e-mail, anexos, base de conhecimento, pausa de SLA fora do horário comercial.
-
-> Deixar claro o que **não** está no escopo evita expectativa errada do cliente e é parte do trabalho de análise.
+[Requisitos e regras de negócio](02-requisitos.md) · [Voltar ao projeto](../README.md)

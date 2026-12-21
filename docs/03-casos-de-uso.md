@@ -1,13 +1,13 @@
 # 3. Casos de uso
 
-## Diagrama
+O diagrama mostra quem costuma participar de cada ação. Nesta versão, a API verifica se o responsável pode assumir o chamado, mas ainda não autentica o autor das requisições.
 
 ```mermaid
 flowchart LR
     S((Solicitante))
     A((Atendente))
     G((Gestor))
-    R((Rotina<br/>automática))
+    R((Automação))
 
     subgraph Sistema de Chamados
         UC1([UC01 Abrir chamado])
@@ -17,7 +17,7 @@ flowchart LR
         UC5([UC05 Atualizar status])
         UC6([UC06 Consultar indicadores])
         UC7([UC07 Escalonar atrasados])
-        UC8([UC08 Fechar resolvidos sem retorno])
+        UC8([UC08 Fechar chamados resolvidos])
         UC9([UC09 Cadastrar usuários])
     end
 
@@ -73,6 +73,6 @@ flowchart LR
 
 **Fluxo principal**
 1. A rotina busca chamados *abertos* ou *em atendimento* com prazo vencido (RN05).
-2. Para cada um: sobe a prioridade, incrementa o nível de escalonamento e calcula um novo prazo.
-3. Registra no histórico, com autor "automação".
+2. A cada atraso, a rotina soma um nível de escalonamento, aumenta a prioridade se ela ainda não for crítica e calcula o novo prazo.
+3. Grava o evento no histórico com `autor_id` nulo.
 4. Devolve a lista de chamados escalonados.

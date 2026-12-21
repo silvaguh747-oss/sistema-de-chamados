@@ -21,7 +21,13 @@ async def ciclo_de_vida(_: FastAPI):
 app = FastAPI(
     title="Sistema de Chamados",
     version=__version__,
-    description="API de Help Desk com classificação automática de prioridade, controle de SLA e escalonamento automático.",
+    description=(
+        "Use **GET /usuarios** para consultar os IDs da demonstração. Se a lista estiver vazia, "
+        "cadastre um solicitante em **POST /usuarios**.\n\n"
+        "Em **POST /chamados**, use o ID do solicitante e omita o campo `prioridade` para testar a classificação. "
+        "Depois, consulte o histórico em **GET /chamados/{chamado_id}**.\n\n"
+        "Os horários estão em UTC. Esta demonstração não tem login. Use dados fictícios."
+    ),
     lifespan=ciclo_de_vida,
 )
 app.include_router(usuarios.router)

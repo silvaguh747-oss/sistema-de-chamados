@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - dados:/dados
+
+  # Rotina de SLA a cada 15 minutos, no mesmo banco da API
+  automacao-sla:
+    build: .
+    command: sh -c "while true; do python -m app.automacao; sleep 900; done"
+    volumes:
+      - dados:/dados
+    depends_on:
+      - api
+
+volumes:
+  dados:

@@ -5,9 +5,9 @@
 ![fastapi](https://img.shields.io/badge/FastAPI-API%20REST-009688)
 ![cobertura](https://img.shields.io/badge/cobertura-96%25-brightgreen)
 
-API de suporte de TI com **classificação automática de prioridade**, **controle de prazos (SLA)** e **escalonamento automático** de chamados atrasados.
+API de help desk feita em FastAPI. Ela lê o texto do chamado para definir a prioridade, controla o prazo de atendimento (SLA) e sobe a prioridade do que atrasar.
 
-O projeto cobre o ciclo completo de um sistema: **análise** (requisitos, casos de uso, modelagem UML) → **desenvolvimento** (API em camadas, banco de dados, regras de negócio) → **qualidade** (38 testes, 96% de cobertura, CI) → **implantação** (Docker).
+Quis fazer esse projeto do começo ao fim: primeiro a análise (requisitos, casos de uso e UML, na pasta `docs`), depois a API, os testes (38, com 96% de cobertura) e o Docker para subir tudo.
 
 ## O problema
 
@@ -15,15 +15,15 @@ Pedidos de suporte chegando por WhatsApp e corredor, sem registro, sem prioridad
 
 ## O que o sistema faz
 
-| | |
+| Função | Como funciona |
 |---|---|
-| 🧠 **Prioridade automática** | "Sistema fora do ar" vira **crítico**; "não consigo acessar" vira **alta**; dúvida simples vira **baixa** |
-| ⏱️ **SLA** | Prazo de 4h, 8h, 24h ou 72h conforme a prioridade |
-| 🚨 **Escalonamento automático** | Chamado atrasado sobe de prioridade, ganha novo prazo e fica registrado no histórico |
-| 🔁 **Ciclo de vida controlado** | Máquina de estados impede pular etapas, como fechar um chamado que nem foi atendido |
-| 📜 **Auditoria** | Todo evento fica no histórico: quem fez, o quê e quando, inclusive a automação |
-| 📊 **Indicadores** | Volume por status e prioridade, atrasados, % resolvido no prazo, tempo médio de resolução |
-| 🤖 **Fechamento automático** | Chamado resolvido sem retorno do solicitante é fechado após 72h |
+| **Prioridade automática** | "Sistema fora do ar" vira **crítico**; "não consigo acessar" vira **alta**; dúvida simples vira **baixa** |
+| **SLA** | Prazo de 4h, 8h, 24h ou 72h conforme a prioridade |
+| **Escalonamento automático** | Chamado atrasado sobe de prioridade, ganha novo prazo e fica registrado no histórico |
+| **Ciclo de vida controlado** | Máquina de estados impede pular etapas, como fechar um chamado que nem foi atendido |
+| **Auditoria** | Todo evento fica no histórico: quem fez, o quê e quando, inclusive a automação |
+| **Indicadores** | Volume por status e prioridade, atrasados, % resolvido no prazo, tempo médio de resolução |
+| **Fechamento automático** | Chamado resolvido sem retorno do solicitante é fechado após 72h |
 
 ## Documentação de análise
 
@@ -74,7 +74,7 @@ uvicorn app.main:app --reload
 
 Abra **http://localhost:8000/docs** para testar todos os endpoints pelo navegador (Swagger).
 
-## Exemplos reais
+## Exemplos de uso
 
 Abrir um chamado sem informar a prioridade:
 
@@ -146,7 +146,7 @@ python -m app.automacao
 2026-12-21 13:37:37 INFO    automacao: Escalonados: nenhum | Fechados automaticamente: nenhum
 ```
 
-Agende no `cron` (`*/15 * * * *`), no Agendador de Tarefas do Windows ou como CronJob no Kubernetes. No `docker compose` ela já sobe junto.
+Dá para agendar no `cron` (`*/15 * * * *`) ou no Agendador de Tarefas do Windows. Com `docker compose` ela já sobe junto.
 
 ## Qualidade
 
@@ -155,10 +155,7 @@ pytest --cov          # 38 testes, 96% de cobertura
 ruff check . && ruff format --check .
 ```
 
-- **Testes de regra de negócio:** classificação, prazos, transições válidas e inválidas.
-- **Testes de API:** fluxo completo, validações, códigos de erro, filtros, paginação e indicadores.
-- **Testes de automação:** escalonamento, reescalonamento e fechamento automático.
-- **GitHub Actions:** lint, formatação, testes com cobertura mínima de 90% em Python 3.11 e 3.13, build da imagem Docker e teste de fumaça do container.
+Os testes cobrem as regras de negócio (classificação, prazos, transições válidas e inválidas), a API (fluxo completo, validações, erros, filtros, paginação e indicadores) e a automação (escalonamento, reescalonamento e fechamento automático). No GitHub Actions rodam lint, formatação, testes com cobertura mínima de 90% em Python 3.11 e 3.13, build da imagem Docker e um teste de fumaça do container.
 
 ## Tecnologias
 
@@ -182,4 +179,4 @@ scripts/         # dados de demonstração
 
 ## Sobre este projeto
 
-Projeto de portfólio de **análise e desenvolvimento de sistemas**, construído com ajuda de IA. Os dados de demonstração são fictícios.
+Fiz este projeto para o meu portfólio, com auxílio de IA. Os usuários e chamados de demonstração são inventados.
